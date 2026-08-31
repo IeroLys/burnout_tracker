@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     
     <application
-        android:label="burnout_tracker"
+        android:label="InBalance"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
