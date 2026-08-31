@@ -29,6 +29,15 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     final today = DateTime.now();
     final todayActivities = repos.activityRepo.getForDate(today);
 
+    // 🎨 Динамические цвета для светлой и тёмной темы
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark ? Colors.white24 : Colors.black;
+    final bgColor = isDark ? const Color(0xFF121212) : Colors.white;
+    final sectionBg = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF5F5DC);
+    final itemBg = isDark ? const Color(0xFF2C2C2C) : Colors.white;
+    final textColor = isDark ? Colors.white : Colors.black;
+    final subTextColor = isDark ? Colors.white70 : Colors.black54;
+
     // Подсчет баланса за сегодня
     int boostersWeight = 0;
     int drainersWeight = 0;
@@ -42,28 +51,24 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     final diff = boostersWeight - drainersWeight;
     final total = boostersWeight + drainersWeight;
     
-    // Пропорции для полоски баланса
     final bPercent = total == 0 ? 0.5 : boostersWeight / total;
     final dPercent = total == 0 ? 0.5 : drainersWeight / total;
 
-    // Фильтрация пресетов и активностей
     final presets = _activeFilter == ActivityType.booster 
         ? repos.presetRepo.getBoosters() 
         : repos.presetRepo.getDrainers();
         
-    final filteredActivities = todayActivities
-        .where((a) => a.type == _activeFilter)
-        .toList()
-      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    final todaysActivities = List<ActivityInstance>.from(todayActivities)
+      ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
     return Scaffold(
+      backgroundColor: bgColor,
       body: SafeArea(
-        // ✅ ГЛАВНОЕ ИЗМЕНЕНИЕ: SingleChildScrollView теперь обёртывает ВЕСЬ экран
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // --- HEADER (Теперь скроллится вместе с контентом) ---
+              // --- HEADER ---
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
@@ -78,10 +83,11 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               'activities.title'.tr(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 28, 
                                 fontWeight: FontWeight.bold,
                                 height: 1.0,
+                                color: textColor,
                               ),
                               maxLines: 1,
                             ),
@@ -89,7 +95,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                           const SizedBox(height: 4),
                           Text(
                             'activities.subtitle'.tr(), 
-                            style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4)
+                            style: TextStyle(fontSize: 12, color: subTextColor, height: 1.4)
                           ),
                         ],
                       ),
@@ -100,8 +106,8 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                       width: 130,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.black, width: 1),
-                        color: const Color(0xFFF5F5DC),
+                        border: Border.all(color: borderColor, width: 1),
+                        color: sectionBg,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -109,15 +115,15 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                         children: [
                           Text(
                             'activities.todays_balance'.tr().toUpperCase(), 
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1),
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1, color: textColor),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 6),
                           Container(
                             height: 8,
                             decoration: BoxDecoration(
-                              border: Border.all(color: Colors.black, width: 1),
-                              color: Colors.white,
+                              border: Border.all(color: borderColor, width: 1),
+                              color: itemBg,
                             ),
                             child: Row(
                               children: [
@@ -135,7 +141,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                           const SizedBox(height: 4),
                           Text(
                             '${diff > 0 ? '+' : ''}$diff (${boostersWeight}B / ${drainersWeight}D)', 
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textColor),
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -145,10 +151,10 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                 ),
               ),
 
-              // --- FILTER TABS (Тоже скроллится) ---
+              // --- FILTER TABS ---
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(border: Border.all(color: Colors.black, width: 1)),
+                decoration: BoxDecoration(border: Border.all(color: borderColor, width: 1)),
                 child: Row(
                   children: [
                     Expanded(
@@ -157,15 +163,21 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           decoration: BoxDecoration(
-                            color: _activeFilter == ActivityType.booster ? const Color(0xFFE8F5E9) : Colors.white,
-                            border: const Border(right: BorderSide(color: Colors.black, width: 1)),
+                            // 🌙 Приглушённые цвета для тёмной темы
+                            color: _activeFilter == ActivityType.booster 
+                                ? (isDark ? const Color(0xFF1B3A2F) : const Color(0xFFE8F5E9)) 
+                                : itemBg,
+                            border: Border(
+                              right: BorderSide(color: borderColor, width: 1)
+                            ),
                           ),
                           child: Center(
                             child: Text(
                               'activities.boosters_tab'.tr(), 
                               style: TextStyle(
                                 fontWeight: _activeFilter == ActivityType.booster ? FontWeight.bold : FontWeight.w500, 
-                                fontSize: 14
+                                fontSize: 14,
+                                color: textColor,
                               ),
                             ),
                           ),
@@ -178,14 +190,17 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           decoration: BoxDecoration(
-                            color: _activeFilter == ActivityType.drainer ? const Color(0xFFFFEBEE) : Colors.white,
+                            color: _activeFilter == ActivityType.drainer 
+                                ? (isDark ? const Color(0xFF3A1B1B) : const Color(0xFFFFEBEE)) 
+                                : itemBg,
                           ),
                           child: Center(
                             child: Text(
                               'activities.drainers_tab'.tr(), 
                               style: TextStyle(
                                 fontWeight: _activeFilter == ActivityType.drainer ? FontWeight.bold : FontWeight.w500, 
-                                fontSize: 14
+                                fontSize: 14,
+                                color: textColor,
                               ),
                             ),
                           ),
@@ -198,7 +213,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
               
               const SizedBox(height: 16),
 
-              // --- CONTENT (Без Expanded, просто часть колонки) ---
+              // --- CONTENT ---
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
@@ -209,8 +224,8 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.black, width: 1),
-                        color: const Color(0xFFF5F5DC),
+                        border: Border.all(color: borderColor, width: 1),
+                        color: sectionBg,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,17 +235,17 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                             children: [
                               Text(
                                 _activeFilter == ActivityType.booster ? 'activities.boosters_tab'.tr() : 'activities.drainers_tab'.tr(), 
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textColor)
                               ),
                               GestureDetector(
                                 onTap: () => _openAddModal(context, null),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    border: Border.all(color: Colors.black, width: 1),
-                                    color: Colors.white,
+                                    border: Border.all(color: borderColor, width: 1),
+                                    color: itemBg,
                                   ),
-                                  child: Text('activities.custom'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                                  child: Text('activities.custom'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: textColor)),
                                 ),
                               ),
                             ],
@@ -243,7 +258,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                             mainAxisSpacing: 10,
                             crossAxisSpacing: 10,
                             childAspectRatio: 0.7,
-                            children: presets.map((p) => _buildPresetCard(context, p)).toList(),
+                            children: presets.map((p) => _buildPresetCard(context, p, borderColor, itemBg, textColor)).toList(),
                           ),
                         ],
                       ),
@@ -256,29 +271,35 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.black, width: 1),
-                        color: const Color(0xFFF5F5DC),
+                        border: Border.all(color: borderColor, width: 1),
+                        color: sectionBg,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('activities.todays_activities'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                          Text('activities.todays_activities'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textColor)),
                           const SizedBox(height: 4),
-                          Text('${filteredActivities.length} ${'activities.logged_count'.tr()}', 
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                          Text('${todaysActivities.length} ${'activities.logged_count'.tr()}', 
+                            style: TextStyle(fontSize: 11, color: subTextColor)),
                           const SizedBox(height: 12),
                           
-                          if (filteredActivities.isEmpty)
+                          if (todaysActivities.isEmpty)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 20),
-                              child: Center(child: Text('activities.empty_today'.tr(), style: TextStyle(color: Colors.grey.shade600))),
+                              child: Center(
+                                child: Text(
+                                  'activities.empty_today'.tr(), 
+                                  style: TextStyle(color: subTextColor, fontSize: 14, fontWeight: FontWeight.w500),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
                             )
                           else
-                            ...filteredActivities.map((a) => _buildActivityItem(context, a)),
+                            ...todaysActivities.map((a) => _buildActivityItem(context, a, borderColor, itemBg, textColor, subTextColor)),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24), // Отступ снизу для комфортного скролла
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
@@ -289,7 +310,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     );
   }
 
-    Widget _buildPresetCard(BuildContext context, dynamic preset) {
+  Widget _buildPresetCard(BuildContext context, dynamic preset, Color borderColor, Color itemBg, Color textColor) {
     final isBooster = preset.type == ActivityType.booster;
     final iconColor = isBooster ? AppColors.pastelGreen : AppColors.pastelPink;
     
@@ -297,11 +318,11 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
 
     return GestureDetector(
       onTap: () => _openAddModal(context, preset),
-      onLongPress: () => _showPresetActions(context, preset), // ✅ Долгое нажатие
+      onLongPress: () => _showPresetActions(context, preset),
       child: Container(
         decoration: BoxDecoration(
-          border: Border.all(color: Colors.black, width: 1),
-          color: Colors.white,
+          border: Border.all(color: borderColor, width: 1),
+          color: itemBg,
         ),
         padding: const EdgeInsets.all(6),
         child: Column(
@@ -311,7 +332,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.black, width: 1),
+                border: Border.all(color: borderColor, width: 1),
                 color: iconColor,
                 shape: BoxShape.circle,
               ),
@@ -325,10 +346,11 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   preset.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     height: 1.1,
+                    color: textColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -340,43 +362,43 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     );
   }
 
-  // ✅ Модалка действий для пресета
   void _showPresetActions(BuildContext context, dynamic preset) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF121212) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.zero),
-        side: BorderSide(color: Colors.black, width: 1),
+      backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.zero),
+        side: BorderSide(color: isDark ? Colors.white24 : Colors.black, width: 1),
       ),
       builder: (context) => ActionBottomSheet(
         title: preset.name,
-        showDelete: !preset.isDefault, // Системные пресеты удалять нельзя
+        showDelete: !preset.isDefault,
         onEdit: () => _openEditPresetModal(context, preset),
         onDelete: () => _confirmDeletePreset(context, preset),
       ),
     );
   }
 
-    void _openEditPresetModal(BuildContext context, dynamic preset) {
+  void _openEditPresetModal(BuildContext context, dynamic preset) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF121212) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.zero),
-        side: BorderSide(color: Colors.black, width: 1),
+      backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.zero),
+        side: BorderSide(color: isDark ? Colors.white24 : Colors.black, width: 1),
       ),
       builder: (context) => EditPresetModal(preset: preset),
     );
   }
 
-  // ✅ Подтверждение удаления пресета
   void _confirmDeletePreset(BuildContext context, dynamic preset) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return AlertDialog(
           backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
           title: Text('Удалить "${preset.name}"?', style: TextStyle(color: isDark ? Colors.white : Colors.black)),
@@ -384,7 +406,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Отмена'),
+              child: Text('Отмена', style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
             ),
             TextButton(
               onPressed: () {
@@ -414,36 +436,35 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     return '💡';
   }
 
-    Widget _buildActivityItem(BuildContext context, ActivityInstance activity) {
+  Widget _buildActivityItem(BuildContext context, ActivityInstance activity, Color borderColor, Color itemBg, Color textColor, Color subTextColor) {
     final isBooster = activity.type == ActivityType.booster;
-    final bgColor = isBooster ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE);
-    final borderColor = isBooster ? const Color(0xFF4CAF50) : const Color(0xFFF44336);
+    final leftBorderColor = isBooster ? const Color(0xFF4CAF50) : const Color(0xFFF44336);
     final iconColor = isBooster ? AppColors.pastelGreen : AppColors.pastelPink;
     final emoji = isBooster ? '💚' : '💔';
 
     return GestureDetector(
-      onLongPress: () => _showActivityActions(context, activity), // ✅ Долгое нажатие
+      onLongPress: () => _showActivityActions(context, activity),
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: bgColor,
+          color: itemBg,
           border: Border(
-            left: BorderSide(color: borderColor, width: 4),
-            top: const BorderSide(color: Colors.black, width: 1),
-            right: const BorderSide(color: Colors.black, width: 1),
-            bottom: const BorderSide(color: Colors.black, width: 1),
+            left: BorderSide(color: leftBorderColor, width: 4),
+            top: BorderSide(color: borderColor, width: 1),
+            right: BorderSide(color: borderColor, width: 1),
+            bottom: BorderSide(color: borderColor, width: 1),
           ),
         ),
         child: Row(
           children: [
-            Text(formatTime(activity.timestamp), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
+            Text(formatTime(activity.timestamp), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace', color: textColor)),
             const SizedBox(width: 12),
             Container(
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.black, width: 1),
+                border: Border.all(color: borderColor, width: 1),
                 color: iconColor,
                 shape: BoxShape.circle,
               ),
@@ -454,10 +475,10 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(activity.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  Text(activity.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: textColor)),
                   Text(
                     isBooster ? 'activity.booster'.tr().toLowerCase() : 'activity.drainer'.tr().toLowerCase(), 
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600)
+                    style: TextStyle(fontSize: 11, color: subTextColor)
                   ),
                 ],
               ),
@@ -471,10 +492,11 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.black, width: 1),
-                  color: Colors.white,
+                  border: Border.all(color: borderColor, width: 1),
+                  color: itemBg,
+                  shape: BoxShape.circle,
                 ),
-                child: const Center(child: Text('×', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+                child: const Center(child: Text('×', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.red))),
               ),
             ),
           ],
@@ -483,14 +505,14 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     );
   }
 
-  // ✅ Модалка действий для активности
   void _showActivityActions(BuildContext context, ActivityInstance activity) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF121212) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.zero),
-        side: BorderSide(color: Colors.black, width: 1),
+      backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.zero),
+        side: BorderSide(color: isDark ? Colors.white24 : Colors.black, width: 1),
       ),
       builder: (context) => ActionBottomSheet(
         title: activity.name,
@@ -500,25 +522,25 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     );
   }
 
-    void _openEditActivityModal(BuildContext context, ActivityInstance activity) {
+  void _openEditActivityModal(BuildContext context, ActivityInstance activity) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF121212) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.zero),
-        side: BorderSide(color: Colors.black, width: 1),
+      backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.zero),
+        side: BorderSide(color: isDark ? Colors.white24 : Colors.black, width: 1),
       ),
       builder: (context) => EditActivityModal(activity: activity),
     );
   }
 
-  // ✅ Подтверждение удаления активности
   void _confirmDeleteActivity(BuildContext context, ActivityInstance activity) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return AlertDialog(
           backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
           title: Text('Удалить "${activity.name}"?', style: TextStyle(color: isDark ? Colors.white : Colors.black)),
@@ -526,7 +548,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Отмена'),
+              child: Text('Отмена', style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
             ),
             TextButton(
               onPressed: () {
@@ -545,13 +567,14 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   }
 
   void _openAddModal(BuildContext context, dynamic preset) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF121212) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.zero),
-        side: BorderSide(color: Colors.black, width: 1),
+      backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.zero),
+        side: BorderSide(color: isDark ? Colors.white24 : Colors.black, width: 1),
       ),
       builder: (context) => AddActivityModal(preset: preset),
     );
